@@ -16,7 +16,7 @@ beforeAll(() => {
 });
 
 const mount = (current: string) =>
-  render(<Stage policy={policy} current={current} locked={false} fxRef={createRef<Fx | null>() as never} lastTaken={null} wordLength={0} lastDecision="" />);
+  render(<Stage policy={policy} current={current} locked={false} fxRef={createRef<Fx | null>() as never} lastTaken={null} wordLength={0} />);
 
 describe("Stage", () => {
   it("draws one orb per live state and one conduit per policy transition", () => {
@@ -28,7 +28,7 @@ describe("Stage", () => {
     const { container, rerender } = mount("AUTHED");
     const cur = () => [...container.querySelectorAll('[aria-current="true"]')].map((e) => e.parentElement?.getAttribute("data-state"));
     expect(cur()).toEqual(["AUTHED"]);
-    rerender(<Stage policy={policy} current="DRAFTED" locked={false} fxRef={createRef<Fx | null>() as never} lastTaken={null} wordLength={0} lastDecision="" />);
+    rerender(<Stage policy={policy} current="DRAFTED" locked={false} fxRef={createRef<Fx | null>() as never} lastTaken={null} wordLength={0} />);
     expect(cur()).toEqual(["DRAFTED"]);
   });
 });

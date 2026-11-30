@@ -411,7 +411,6 @@ export function App() {
   scoreRef.current = score;
   const replay = useMemo(() => (policy ? replayLog(policy, ui.log.map((l) => l.symbol)) : null), [policy, ui.log]);
   const lastAccepted = [...ui.beats].reverse().find((b) => b.verdict === "ACCEPT") ?? null;
-  const lastWithLatency = [...ui.beats].reverse().find((b) => b.latency !== undefined);
   const locked = !!ui.counters?.locked;
   const acceptedBeats = useMemo(() => ui.beats.filter((b) => b.verdict === "ACCEPT"), [ui.beats]);
   const scrubStates = useMemo(() => (policy ? [policy.initial, ...acceptedBeats.map((b) => b.to)] : []), [policy, acceptedBeats]);
@@ -548,7 +547,7 @@ export function App() {
 
       {policy ? (
         <Stage policy={policy} current={shownState} locked={locked} fxRef={fxRef} why={scrubbing ? null : why} traceEdge={traceEdge} replayLabel={replayLabel} lastTaken={lastAccepted ? { from: lastAccepted.from, symbol: lastAccepted.symbol } : null}
-          wordLength={score.allowed + score.human} lastDecision={lastWithLatency?.latency !== undefined ? `${lastWithLatency.latency} ms` : "n/a"} dim={!!fault}>
+          wordLength={score.allowed + score.human} dim={!!fault}>
           {() => (
             <>
               {locked && <div className="locked" role="status"><div>Session locked</div><span>{ui.counters?.max_consecutive_rejects} rejected proposals in a row. The gate refuses everything. Reset to continue.</span></div>}

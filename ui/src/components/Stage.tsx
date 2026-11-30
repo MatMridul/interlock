@@ -23,7 +23,6 @@ interface Props {
   /** the last accepted transition: keeps its ledger row lit */
   lastTaken: { from: string; symbol: string } | null;
   wordLength: number;
-  lastDecision: string;
   dim?: boolean;
   why?: StageWhy | null;
   /** edge id "FROM>TO" re-traced while a tape cell is hovered */
@@ -33,7 +32,7 @@ interface Props {
   children?: (m: { s: number; ox: number; oy: number }) => ReactNode;
 }
 
-export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, lastDecision, dim, why, traceEdge, replayLabel, children }: Props) {
+export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, dim, why, traceEdge, replayLabel, children }: Props) {
   const [hover, setHover] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -98,7 +97,6 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, l
   }, [current, pos]);
 
   const arrow = (human: boolean) => `url(#${human ? "ahh" : "ah"})`;
-  const nSym = policy.symbols.length;
   const d = stageDetail(map.s, ledger.length, !!replayLabel, !!why);
   const lastTakenN = lastTaken ? `@${wordLength}` : "";
 
@@ -113,9 +111,6 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, l
               <marker id="ahh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#ffb347" strokeWidth="1.3" /></marker>
             </defs>
 
-            <text x="24" y={d.head[0]} className="silk title">M = (Q, Σ, δ, q₀, F)</text>
-            <text x="24" y={d.head[1]} className="silk">|Q| = {live.length} · |Σ| = {nSym} · q₀ = {policy.initial}</text>
-            {d.extras && <text x="24" y={d.head[2]} className="silk">q = <tspan className="b" fill="var(--ph)" fontWeight="600">{current}</tspan> · |w| = {wordLength} · last decision {lastDecision}</text>}
             {d.ledger && <g aria-hidden="true">
               {ledger.map((r, i) => {
                 const on = lastTaken?.from === r.from && lastTaken.symbol === r.symbol;
@@ -166,7 +161,7 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, l
                     <circle r={ORB_R + 9} className="orb-lock" />
                     <text y="4" className="orb-name">{s}</text>
                     <text y={ORB_R + 20} className="orb-q">q{i}</text>
-                    <text y={-ORB_R - 10} className="orb-cur">CURRENT</text>
+                    <text y={-ORB_R - 10} className="orb-cur">now</text>
                     {hover === s && <text y={ORB_R + 38} className="orb-allow" data-testid="allowed-hint">allowed: {allowedFrom(s).map((y) => (HUMAN_SYMBOLS.includes(y) ? `${y} (human)` : y)).join(" · ") || "none"}</text>}
                   </g>
                 </g>
@@ -175,16 +170,15 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, l
 
             <circle cx={SINK.x} cy={SINK.y} r="40" className="sink-ring" />
             <circle cx={SINK.x} cy={SINK.y} r="22" className="sink-core" />
-            <text x={SINK.x + 54} y={SINK.y - 12} className="sink-t">SINK · REJECTED</text>
-            {d.extras && <text x={SINK.x + 54} y={SINK.y + 6} className="sink-n">rejected moves go nowhere;</text>}
-            {d.extras && <text x={SINK.x + 54} y={SINK.y + 6 + d.pitch} className="sink-n">the state never changes</text>}
+            <text x={SINK.x + 54} y={SINK.y - 12} className="sink-t">Blocked moves end here</text>
+            {d.extras && <text x={SINK.x + 54} y={SINK.y + 6} className="sink-n">and change nothing</text>}
 
             <circle cx={AGENT_PORT.x} cy={AGENT_PORT.y} r="5" fill="none" stroke="#8ea699" />
             <circle cx={AGENT_PORT.x} cy={AGENT_PORT.y} r="12" fill="none" stroke="#2f4a3f" />
-            <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y - 2} className="port-t">AGENT PORT</text>
+            <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y - 2} className="port-t">Agent</text>
             {d.extras && <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y + 13} className="port-s">proposes, never decides</text>}
             <circle cx={AIRLOCK.x} cy={AIRLOCK.y} r="4" fill="none" stroke="#7a5c26" />
-            <text x={AIRLOCK.x - 10} y={AIRLOCK.y + 4} className="port-s">human port</text>
+            <text x={AIRLOCK.x - 10} y={AIRLOCK.y + 4} className="port-s">human approval</text>
           </svg>
           <canvas className="stage-cv" ref={canvas} aria-hidden="true" />
           {children?.(map)}
