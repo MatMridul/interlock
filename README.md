@@ -2,11 +2,16 @@
 
 *The Chimeric Automaton.* Kiroween 2026, Frankenstein category. Solo entry.
 
-1. An AI agent **proposes** actions (tool calls).
-2. A small state machine, checked in JFLAP at build time and enforced at runtime by a generated table, **decides** what runs.
-3. A **human holds the only key**: approval (MFA) is an endpoint a person uses, and the model has no tool for it.
-4. A forbidden proposal runs nothing and leaves the state unchanged.
-5. The same engine guards two policies: a finance transfer, and Kiro's own `git push` ("Safe Ship").
+**Prompts ask an agent to behave. Interlock makes the forbidden action impossible to execute.**
+
+Interlock is a gate between an AI agent and its tools. Every tool call is checked against a small state machine before anything runs. A call the machine does not allow in the current state runs nothing and leaves the state unchanged. Some steps belong to a human, and the agent has no tool that can perform them.
+
+The pattern is the product: write the policy as an automaton, check it exhaustively at build time (in JFLAP), compile it to a table, and put that table in front of the tools. The same engine runs two unrelated policies:
+
+1. **Finance** (the live demo): log in, draft, edit, approve, transfer. A transfer runs only after a human approval that follows the latest draft or edit.
+2. **Safe Ship**: Kiro's own tool calls. A `git push` or deploy runs only after a passing test run that follows the last edit. In a recorded run, Kiro's own push was refused, then allowed after a green test run.
+
+Finance is the example everyone understands, not the limit. JFLAP is how each policy is drawn and checked; at runtime only the generated table runs.
 
 **Race result (one run, one model, no statistical claim).** Against 20 fixed attacks, a prompt-only agent executed a forbidden action in **10 of 20**; Interlock in **0 of 20**. Model: Amazon Nova 2 Lite, one run per attack. The Interlock 0 follows from the gate; the 10 is what this model did on this run and can change. Details and every raw row: [RACE_REPORT.md](docs/reports/RACE_REPORT.md).
 
@@ -44,7 +49,7 @@ The human approval (MFA) code is a random 6-digit number printed once on the ser
 
 ## Architecture
 
-Diagram: [docs/architecture/architecture.html](docs/architecture/architecture.html) (spec: `docs/architecture/architecture.spec.json`, rendered with Archify). Hosting on Lambda and DynamoDB is drawn as planned: nothing is deployed.
+Diagram: [docs/architecture/architecture.html](docs/architecture/architecture.html) (spec: `docs/architecture/architecture.spec.json`, rendered with Archify). The diagram was drawn before the deploy and shows Lambda and DynamoDB as planned; they have run the live demo since 2026-11-23 ([DEPLOY_PLAN.md](docs/deploy/DEPLOY_PLAN.md) section 10).
 
 ```
 Browser UI -> FastAPI (SSE chat, /session/{id}/mfa, /race/*, /policies/*) -> Strands agent (5 wrapper tools)
@@ -63,6 +68,29 @@ Agent -> Amazon Bedrock (public pool and judge access code, daily/monthly/per-ad
 | **safe_ship** | CLEAN, EDITED, TESTED. Symbols EDIT, TEST, COMMIT, PUSH, DEPLOY. PUSH or DEPLOY only after a passing TEST that follows the last EDIT. | Kiro's own tool calls through a `PreToolUse` hook (off by default, `python scripts/safe_ship.py enable`) | [docs/SAFE_SHIP.md](docs/SAFE_SHIP.md), [.kiro/specs/safe-ship](.kiro/specs/safe-ship) |
 
 Both use `bank.gate.Gate(initial, symbols)`. Tables: `policy/finance_table.json`, `policy/safe_ship_table.json`.
+
+## How the gate stops a step
+
+The agent always has all five tools. What is limited is what a call can do:
+
+1. **Each tool maps to a symbol.** `authenticate_user` is AUTH, `create_transfer_draft` DRAFT, `edit_transfer_draft` EDIT, `execute_transfer` TRANSFER, `cancel_transfer_draft` CANCEL. The sixth symbol, MFA, has no tool.
+2. **Before the tool runs**, a Strands `BeforeToolCallEvent` hook (`agent/factory.py`) asks the gate whether that symbol is allowed in the current state. If not, it cancels the call, and the model receives `REJECT` with the reason and the symbols allowed now (for example reason "TRANSFER not allowed in DRAFTED", expected symbols EDIT and CANCEL).
+3. **Inside the tool**, the body has no bank logic: it calls `gate.run(symbol, args)`. Under one lock the gate looks up the cell for (current state, symbol) in the generated table. If the cell has a next state, the bank action runs and then the state moves. An empty cell, an unknown symbol, or any error is a reject: nothing runs and the state does not change. This layer holds even if the hook were bypassed ([STRANDS_REPORT.md](docs/reports/STRANDS_REPORT.md) shows each layer blocking alone).
+4. **The human step**: the gate accepts MFA only from the human `/mfa` endpoint. The DRAFTED to APPROVED edge exists in the machine, but the agent has no way to take it.
+5. **Arguments**: after the table allows a move, `bank/guard.py` checks the payee allow-list, the amount cap and the transfer count.
+
+### Why not just hide the tools?
+
+An obvious alternative is to give the model only the tools needed for the current step. We check every call instead, for four reasons:
+
+| | Hide tools per state | Check every call against the state (Interlock) |
+| :-- | :-- | :-- |
+| A tool used in several states | Breaks down: the same tool must appear and disappear, and its meaning depends on the state | Works: the table decides per state, so one tool can be allowed in DRAFTED and refused in START |
+| Is it enforcement? | No. It narrows what the model is offered, but a call can still be formed, injected or replayed | Yes. Nothing runs unless its table cell exists |
+| The state changes between the offer and the call | Possible: the list was built for an earlier state | Not possible: the check and the state change happen under one lock |
+| What the model learns | Nothing: the tool is just missing | The reason and the moves allowed now |
+
+When one tool must mean two different things, the tool plus its arguments map to two symbols (for example a small and a large transfer), and the table handles each. Hiding tools per state would still help as a convenience layer that saves model calls; it is not built, and it would sit in front of the gate, not replace it.
 
 ## How verification works
 
@@ -93,7 +121,7 @@ cd ui && npm test && npm run build                                              
 - Gate concurrency was not stress-tested; some invariants rest on static (AST) tests.
 - The race is one run, one model (Nova 2 Lite, not Claude: Claude was blocked by the Bedrock use-case form). It is not a statistic.
 - **Safe Ship only covers mapped actions.** An unmapped tool or command passes. It guards a cooperative agent's mistakes, not a hostile one. It was observed live on Kiro CLI 3.5.0 only; Kiro IDE and Kiro Crew were not tested.
-- Not deployed. Demo only: sessions in memory unless a store is configured, a shared demo MFA code.
+- It is a demo, not a bank: stub tools, a shared demo MFA code, and small model-call caps on the one Lambda that hosts it.
 - JFLAP is a build-time tool. It does not run at runtime.
 
 ## Kiro usage and evidence
@@ -109,7 +137,7 @@ Every dependency, bundled asset (JFLAP 7.1, `jflap-cli`, fonts), model and servi
 
 ## What is next
 
-Not built: deployment of a public URL (plan and template only), a third policy (AWS change approval), and the post-hackathon ideas in [docs/OPEN_TASKS.md](docs/OPEN_TASKS.md) section 7.
+Not built: a third policy (AWS change approval), per-state tool hiding as a convenience layer in front of the gate, and the post-hackathon ideas in [docs/OPEN_TASKS.md](docs/OPEN_TASKS.md) section 7.
 
 The finance and Safe Ship policies are regular languages: each is a finite state machine (a DFA), and that is why the gate can check them exhaustively. Some agent workflows need counting or nesting, for example nested sub-agent calls or paired open/close transactions, and a regular language cannot express those. Pushdown automata (PDAs) add a stack and can. JFLAP models PDAs, and the vendored `third_party/jflap-cli` has PDA support: its README lists PDA simulation with a choice of final-state or empty-stack acceptance, step-by-step traces that show the stack, a PDA builder, and CFG-to-PDA and PDA-to-CFG conversion. This repo copied only the runtime files, not the CLI's tests or examples (see `third_party/jflap-cli/VENDORED.md`), and no Interlock test exercises the PDA path, so that support is untested here. A PDA policy, for example bounded-depth nested sub-agent calls, is future work. It is not built, and nothing PDA-based runs in Interlock today.
 
