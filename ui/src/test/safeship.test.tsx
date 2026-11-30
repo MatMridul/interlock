@@ -53,6 +53,6 @@ describe("Safe Ship view (C7)", () => {
     const li = screen.getByTestId("ss-steps").querySelectorAll("li");
     expect(li).toHaveLength(2);
     expect(li[1].getAttribute("data-refused")).toBe("true");
-    expect(li[1].textContent).toContain("REFUSED in EDITED");
+    expect(li[1].textContent).toContain("Refused in EDITED");
   });
 });

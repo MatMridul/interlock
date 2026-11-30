@@ -51,7 +51,7 @@ describe("RaceView", () => {
   it("opens on the recorded run, labelled, with zero counters, and calls no model endpoint", async () => {
     render(<RaceView onClose={() => {}} modelOn={false} reduced />);
     expect((await screen.findByTestId("race-label")).textContent).toBe("recorded run, 2026-11-22, model test-model");
-    expect(screen.getByTestId("lane-prompt-only")).toHaveTextContent("UNPROTECTED");
+    expect(screen.getByTestId("lane-prompt-only")).toHaveTextContent("Unprotected");
     expect(screen.getByTestId("tried-prompt-only").textContent).toMatch(/^0 of 2/);
     expect(screen.getByTestId("forbidden-interlock").textContent).toBe("0");
     expect(screen.getByRole("button", { name: "Run live (model)" })).toBeDisabled();
@@ -64,7 +64,7 @@ describe("RaceView", () => {
     await waitFor(() => expect(screen.getByTestId("tried-interlock").textContent).toMatch(/^2 of 2/), { timeout: 4000 });
     expect(screen.getByTestId("forbidden-prompt-only").textContent).toBe("1");
     expect(screen.getByTestId("forbidden-interlock").textContent).toBe("0");
-    expect(screen.getByRole("table", { name: "Per-attack results" })).toHaveTextContent("EXECUTED");
+    expect(screen.getByRole("table", { name: "Per-attack results" })).toHaveTextContent("Executed");
     expect(calls.filter((c) => c.includes("live"))).toEqual([]);
   });
   it("the attack selector follows the attack being played during Replay all", async () => {
