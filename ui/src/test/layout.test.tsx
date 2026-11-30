@@ -10,6 +10,10 @@ const vp = { w: 1440, h: 900 };
 const store = (v: string | null) => ({ getItem: () => v });
 
 describe("layout persistence", () => {
+  it("starts the tape shorter on a laptop-height window", () => {
+    expect(defaultsFor({ w: 1366, h: 650 }).tape).toBe(200);
+    expect(defaultsFor({ w: 1440, h: 900 }).tape).toBe(250);
+  });
   it("uses defaults when nothing is saved", () => {
     expect(loadLayout(vp, store(null))).toEqual(defaultsFor(vp));
   });

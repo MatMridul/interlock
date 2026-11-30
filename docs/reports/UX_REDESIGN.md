@@ -41,3 +41,11 @@ Everything from PR #16: no horizontal overflow at 1920x1080, 1600x800, 1440x900,
 - On stages under about 780 px high the readout shows only the state name, because the sentence would overlap the drawing.
 - Not re-run: a screen reader pass and the live model (not allowed here). Colour contrast was computed from the tokens, not with a browser audit.
 - Layout `KEY_ZONE` in `lib/geometry.ts` is kept for the existing conduit test, but the card is no longer positioned from it; on short stages the card can sit over the lower right of the drawing.
+
+## Polish round (after review of the 1366x650 shots)
+
+- Short windows (under 800 px high): the scoreboard is one compact row, the notification rail shows only the newest notice on one line (older ones scroll), the console hides the attack descriptions, and the tape defaults to 200 px. The drawing grows from about 240 to about 340 px at 1366x650 and about 400 px at 1280x720.
+- A blocked proposal is announced once, plainly ("Blocked: the agent cannot send the money until a human approves. Nothing ran."). The stage caption was removed; the precise wording (state, symbol, expected symbols) stays in the transcript receipt, the Proof drawer and the screen-reader live region.
+- Transcript rows keep the latency inside their row, and the blocked reason moved out of the chip so the row wraps cleanly.
+- The "New session" notice no longer shows on screen (screen readers still hear it); the first screen sits higher.
+- Tests: 152 passed (17 files); `tsc --noEmit` clean.

@@ -28,7 +28,7 @@ export function boundsFor(id: PanelId, vp: Viewport): Bounds {
 
 export function defaultsFor(vp: Viewport): Layout {
   return {
-    tape: clamp(250, boundsFor("tape", vp).min, boundsFor("tape", vp).max),
+    tape: clamp(vp.h < 800 ? 200 : 250, boundsFor("tape", vp).min, boundsFor("tape", vp).max), // a shorter default on laptops gives the drawing the room
     console: clamp(Math.round(vp.w * 0.22), 300, 420),
     drawer: clamp(460, boundsFor("drawer", vp).min, boundsFor("drawer", vp).max),
   };

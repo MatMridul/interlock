@@ -818,3 +818,5 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
   .vrow small, .ch p { display: none; }
   .vrow { align-items: center; }
 }
+.lim-sep { display: none; }
+@media (max-height: 800px) and (min-width: 901px) { .lim-sep { display: inline; } }

@@ -39,11 +39,11 @@ export function Scoreboard({ score, counters, logLoaded }: { score: Score; count
       <div className="lim">
         {counters ? (
           <>
-            Transfers <b>{counters.transfers} of {counters.max_transfers}</b> · refusals in a row <b>{counters.consecutive_rejects} of {counters.max_consecutive_rejects}</b><br />
+            Transfers <b>{counters.transfers} of {counters.max_transfers}</b> · refusals in a row <b>{counters.consecutive_rejects} of {counters.max_consecutive_rejects}</b><br /><span className="lim-sep"> · </span>
             Spend cap <b>{counters.spend_cap}</b>{score.human > 0 ? <> · human approvals <b>{score.human}</b></> : null}
           </>
         ) : (
-          <>Transfers <b>0 of 3</b> · refusals in a row <b>0 of 5</b><br />Spend cap <b>5000</b></>
+          <>Transfers <b>0 of 3</b> · refusals in a row <b>0 of 5</b><br /><span className="lim-sep"> · </span>Spend cap <b>5000</b></>
         )}
       </div>
     </dl>
