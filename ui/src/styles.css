@@ -748,3 +748,22 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
 
 /* motion explains cause and effect; reduced motion removes it */
 @media (prefers-reduced-motion: reduce) { .choice { transition: none; } .more { animation: none; } }
+
+/* first screen fits short and narrow stages */
+.welcome { background: var(--void); }
+.welcome h1 { text-wrap: balance; }
+@media (max-height: 760px) and (min-width: 901px) {
+  .welcome-lede { display: none; }
+  .welcome h1 { font-size: 24px; margin-bottom: var(--s3); }
+  .choice { padding: var(--s3) var(--s4); }
+  .welcome-more { margin-top: var(--s3); }
+}
+@media (max-width: 900px) {
+  .welcome { width: 100vw; right: auto; place-items: start center; padding: var(--s3); }
+  .welcome h1 { font-size: 20px; margin-bottom: var(--s2); }
+  .welcome-lede { display: none; }
+  .welcome-choices { gap: var(--s2); }
+  .choice { padding: var(--s2) var(--s3); }
+  .choice span { font-size: var(--t-xs); }
+  .welcome-more { margin-top: var(--s2); }
+}
