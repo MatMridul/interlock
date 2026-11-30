@@ -97,8 +97,8 @@ function Line({ it, typing, policy, open, onToggle }: { it: ChatItem; typing: bo
           <button type="button" className={`chip ${ok ? "ok" : "no"} rcpt-btn`} aria-expanded={open} onClick={onToggle} title="Open the receipt for this verdict">
             {ok ? "✓ ALLOWED" : "✕ BLOCKED"} {it.v.symbol ?? ""}
             {ok && it.v.state ? ` → ${it.v.state}` : ""}
-            {!ok && it.v.reason ? `: ${it.v.reason}` : ""}
           </button>
+          {!ok && it.v.reason && <span className="chip-n">{it.v.reason}</span>}
           {it.v.latency_ms !== undefined && <span className="chip-n">{it.v.latency_ms} ms</span>}
           {!ok && <span className="chip-n">state unchanged</span>}
           {open && (
