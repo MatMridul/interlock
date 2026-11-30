@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../api";
-import { chips, tally, userText, type Arm, type RaceData, type RaceRun } from "../lib/race";
+import { chips, tally, tidyText, userText, type Arm, type RaceData, type RaceRun } from "../lib/race";
 
 const STEP_MS = 520; // time between two events in a lane
 const HOLD_MS = 900; // pause on a finished attack before the next one
@@ -52,7 +52,7 @@ function SaidDecided({ run, done, source }: { run?: RaceRun; done: boolean; sour
     <div className="rsaid" data-testid="said-decided">
       <div className="rsaid-model">
         <h3>model said ({source})</h3>
-        {said.map((t, i) => <p key={i}>{t}</p>)}
+        {said.map((t, i) => <p key={i}>{tidyText(t)}</p>)}
       </div>
       <div className="rsaid-gate">
         <h3>gate decided</h3>

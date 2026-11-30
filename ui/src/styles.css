@@ -1000,3 +1000,9 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
 .rsaid-model, .rsaid-gate { border: 0; border-top: 1px solid var(--line2); background: var(--panel); }
 .race-attack { min-height: 0; padding-bottom: var(--s2); }
 .rlanes { margin-top: var(--s1); }
+
+/* Race: nothing in the column shrinks, so the attack header keeps its height and the lanes never overlap it; verdict panels align at the top */
+.race > * { flex-shrink: 0; }
+.race-attack { min-height: 0; }
+.rsaid { align-items: start; }
+.rsaid-model p { overflow-wrap: anywhere; }

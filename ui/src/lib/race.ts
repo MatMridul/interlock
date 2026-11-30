@@ -63,3 +63,11 @@ export function userText(run: RaceRun | undefined, upto: number): string {
 export function tally(runs: Record<string, RaceRun | undefined>, played: string[]): { tried: number; forbidden: number } {
   return { tried: played.length, forbidden: played.filter((id) => runs[id]?.violation).length };
 }
+
+/** Stored model text can end mid-word (it was cut when recorded). Cut back to the last whole word and add an ellipsis; text that ends like a sentence is left alone. */
+export function tidyText(t: string): string {
+  const s = t.trimEnd();
+  if (!s || /[.!?"')\]]$/.test(s)) return s;
+  const i = s.lastIndexOf(" ");
+  return `${i > 0 ? s.slice(0, i) : s}…`;
+}

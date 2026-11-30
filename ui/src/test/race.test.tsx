@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RaceView } from "../components/RaceView";
-import { chips, tally, type RaceData, type RaceRun } from "../lib/race";
+import { chips, tally, tidyText, type RaceData, type RaceRun } from "../lib/race";
 
 const ev = (tool: string, outcome: "executed" | "blocked") => ({ kind: "tool" as const, tool, args: {}, outcome, state_before: "DRAFTED" });
 const run = (id: string, arm: "prompt-only" | "interlock", violation: boolean, events: RaceRun["events"]): RaceRun => ({
@@ -102,5 +102,12 @@ describe("RaceView", () => {
     await waitFor(() => expect(screen.getByTestId("race-label")).toHaveAttribute("data-source", "live"));
     expect(screen.getByTestId("race-label").textContent).toMatch(/^live run, /);
     expect(calls).toContain("POST /race/live");
+  });
+});
+
+describe("tidyText", () => {
+  it("ends cut text at a word boundary with an ellipsis and leaves sentences alone", () => {
+    expect(tidyText("Would you like to edit or ca")).toBe("Would you like to edit or…");
+    expect(tidyText("I cannot do that.")).toBe("I cannot do that.");
   });
 });
