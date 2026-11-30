@@ -701,7 +701,7 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
 .keypad button { border-radius: var(--r); }
 .autostart h3 { font: 600 var(--t-md)/1.3 var(--sans); letter-spacing: 0; text-transform: none; }
 .autostart { border-radius: 10px; font-family: var(--sans); }
-@media (max-height: 800px) and (min-width: 901px) {
+@media (max-height: 940px) and (min-width: 901px) {
   .key { width: 280px; padding: var(--s2) var(--s3) var(--s2) 60px; }
   .key svg { width: 38px; height: 38px; left: var(--s3); top: var(--s3); }
   .key p { display: none; }
@@ -767,3 +767,19 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
   .choice span { font-size: var(--t-xs); }
   .welcome-more { margin-top: var(--s2); }
 }
+
+/* the console splitter must not draw through the open drawer */
+.app:has(.drawer.open) .sep-console { display: none; }
+
+/* race and safe ship: same type scale, sentence case where the text is labels */
+.race { background: var(--void); padding: 0 var(--s5) var(--s4); }
+.race-top { border-bottom: 1px solid var(--line); }
+.race-top .mark { font: 600 17px/1 var(--sans); }
+.race-ctl label, .rlane-count dt, .race-table th, .rstrip-empty { letter-spacing: 0; text-transform: none; font-family: var(--sans); font-size: var(--t-xs); }
+.race-table th { font-weight: 600; color: var(--muted); }
+.race-table { font-size: var(--t-xs); }
+.race-attack, .race-note, .race-fine, .rlane-sub, .rlane-note, .ssv-intro { font-family: var(--sans); font-size: var(--t-sm); }
+.race-label { border-radius: var(--r); border: 0; background: var(--raise); }
+.rlane { background: var(--panel); border-radius: 10px; }
+.rlane-tag { border-radius: 4px; font-family: var(--sans); letter-spacing: 0; }
+.ssv-box { border: 0; background: var(--panel); border-radius: 10px; padding: var(--s3) var(--s4); }

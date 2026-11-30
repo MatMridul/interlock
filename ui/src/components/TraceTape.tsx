@@ -84,8 +84,8 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
         {readOnly && <span className="replay-flag" role="status">REPLAY · read only</span>}
         {replay && logCount > 0 && (
           <span className={`chk${replay.inLanguage ? "" : " bad"}`} role="status">
-            executed trace {replay.inLanguage ? "is" : "is NOT"} in L(M)
-            <span> (the server's executed log of {logCount}, replayed through GET /policy)</span>
+            {replay.inLanguage ? "Check passed: every executed step follows the rules" : "Check failed: an executed step breaks the rules"}
+            <span> (the server's log of {logCount}, replayed against the policy)</span>
           </span>
         )}
       </div>
