@@ -20,6 +20,8 @@ So I put a small state machine between the agent and its tools. The agent can on
 
 The machine for the transfer workflow has four live states, START, AUTHED, DRAFTED and APPROVED. A transfer is only allowed from APPROVED. An edit sends you back to DRAFTED, so an old approval cannot be reused.
 
+My first idea was different: at each step, give the model only the tools it needs. It breaks on a simple fact: tools are shared between steps. And hiding a tool only changes what the model is offered; a call can still be formed, injected or replayed. So the agent keeps all its tools, and every call is checked against the current state instead. A refused call also tells the model why, and what it may do now. Finance is just the first policy this gate runs; the same engine later gated Kiro itself.
+
 ## How I checked the machine
 
 I drew the machine in JFLAP, the automata tool from Duke, and checked that it is deterministic, complete and minimal. I built a second machine from three yes/no flags and had JFLAP confirm both accept the same sequences. I also wrote the rule two more ways, as ordering conditions and as a regular expression, and compared all three on every string up to length 8: 2,015,539 strings, no disagreements. Then I changed each table cell in turn, 96 mutants in all. The checks caught every one.
