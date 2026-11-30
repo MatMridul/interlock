@@ -563,7 +563,7 @@ export function App() {
             <>
               {crossing && !scrubbing && <span className="seam-token" key={crossing.n} aria-hidden="true"><i />{crossing.symbol}</span>}
               {welcomeOn && <Welcome onWatch={() => { setWelcomeOff(true); requestAutoplay(); }} onPlay={() => { setWelcomeOff(true); setMode("you"); }} onTalk={talk}
-                onTour={() => { setWelcomeOff(true); tourDispatch({ type: "start" }); }} onSkip={() => setWelcomeOff(true)} modelOff={modelOff} modelLocked={modelLocked} disabled={!sid} />}
+                onTour={() => { setWelcomeOff(true); tourDispatch({ type: "start" }); }} onSkip={() => setWelcomeOff(true)} onSafeShip={() => { setWelcomeOff(true); setSafeShip(true); }} modelOff={modelOff} modelLocked={modelLocked} disabled={!sid} />}
             </>
           }>
           {() => (
