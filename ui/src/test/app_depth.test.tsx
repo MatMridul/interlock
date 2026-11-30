@@ -65,7 +65,7 @@ describe("you-are-the-agent mode (C1)", () => {
     expect(rc.getByText("0.02 ms")).toBeInTheDocument();
     expect(rc.getByText("executor-table")).toBeInTheDocument();
     // why-blocked: ghost path on the stage and one sentence in the drawer
-    expect(await screen.findByTestId("why-cap")).toHaveTextContent("TRANSFER needs AUTH, DRAFT, MFA first");
+    expect(await screen.findByTestId("why-drawer")).toHaveTextContent("TRANSFER needs AUTH, DRAFT, MFA first");
     expect(document.querySelectorAll("[data-ghost]").length).toBe(3);
     expect(document.querySelector('[data-row="undefined"]')).toHaveTextContent("δ(START, TRANSFER) = undefined");
   }, 15000);

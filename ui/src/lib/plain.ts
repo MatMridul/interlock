@@ -28,6 +28,15 @@ export interface DecisionBeat {
   to: string;
 }
 
+/** The notice for a blocked proposal, written once and plainly. The precise wording (state, symbol, expected symbols) lives in the transcript receipt and the Proof drawer. */
+export function blockedLine(symbol: string, path: { symbol: string }[] | null, reason?: string): string {
+  const word = symbolWord(symbol);
+  if (path && path.some((p) => HUMAN_STEP.includes(p.symbol))) return `Blocked: the agent cannot ${word} until a human approves. Nothing ran.`;
+  if (path && path.length === 0 && reason) return `Blocked: the agent cannot ${word} like that (${reason}). Nothing ran.`;
+  return `Blocked: the agent cannot ${word} right now. Nothing ran.`;
+}
+const HUMAN_STEP = ["MFA"];
+
 /** One sentence for the last gate decision: what was tried, what the gate said, what changed. */
 export function lastDecisionText(b: DecisionBeat | null): string {
   if (!b) return "";
@@ -35,5 +44,5 @@ export function lastDecisionText(b: DecisionBeat | null): string {
   const what = symbolWord(b.symbol);
   return b.verdict === "ACCEPT"
     ? `Allowed. ${who} may ${what}. The state is now ${b.to}.`
-    : `Blocked. ${who} tried to ${what}, but the rules do not allow that from ${b.from}. Nothing changed.`;
+    : `${who} tried to ${what}. The gate said no and nothing changed.`;
 }

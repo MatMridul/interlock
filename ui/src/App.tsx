@@ -34,7 +34,7 @@ import { initialNotify, notifyReducer } from "./lib/notify";
 import { replayLog, scoreboard } from "./lib/score";
 import { initialUi, reducer } from "./state";
 import { Welcome } from "./components/Welcome";
-import { lastDecisionText, stateGloss } from "./lib/plain";
+import { blockedLine, lastDecisionText, stateGloss } from "./lib/plain";
 import type { Policy } from "./types";
 
 export function describe(e: unknown): { text: string; kind: "lost" | "busy" | "invalid" | "server" | "down" | "limit" } {
@@ -155,7 +155,7 @@ export function App() {
       if (hook === "impact" && beat.verdict === "REJECT") {
         const w = pol ? whyBlocked(pol, beat.from, beat.symbol, beat.reason) : null;
         if (w) setWhy({ from: beat.from, symbol: beat.symbol, path: w.path, sentence: w.sentence });
-        toast("blocked", `Blocked: ${beat.reason ?? `${beat.symbol} not allowed in ${beat.from}`}. State unchanged. ${w?.sentence ?? ""}`.trim(),
+        toast("blocked", blockedLine(beat.symbol, w?.path ?? null, w?.path?.length === 0 ? beat.reason : undefined),
           undefined, `Agent proposed ${beat.symbol}. Blocked: ${beat.reason ?? `${beat.symbol} not allowed in ${beat.from}`}. State unchanged. ${w?.sentence ?? ""}`.trim());
         cue("blocked");
       }
@@ -234,7 +234,7 @@ export function App() {
       notify({ type: "clear" });
       counterLocked.current = false;
       setKeyResult(null);
-      toast("info", `New session. State is ${p.initial}.`);
+      notify({ type: "say", text: `New session. State is ${p.initial}.` }); // screen readers only: a visible notice would crowd the first screen
       if (rejectedReplay) toast("error", rejectedReplay, "Replay");
     } catch (e) {
       const d = describe(e);

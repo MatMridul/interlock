@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastDecisionText, stateGloss, symbolWord } from "../lib/plain";
+import { blockedLine, lastDecisionText, stateGloss, symbolWord } from "../lib/plain";
 
 describe("plain wording", () => {
   it("says nothing before the first decision", () => {
@@ -10,9 +10,13 @@ describe("plain wording", () => {
   });
   it("a blocked move says nothing changed", () => {
     const t = lastDecisionText({ kind: "agent", symbol: "TRANSFER", verdict: "REJECT", from: "DRAFTED", to: "DRAFTED" });
-    expect(t).toContain("Blocked");
     expect(t).toContain("send the money");
-    expect(t).toContain("Nothing changed");
+    expect(t).toContain("nothing changed");
+  });
+  it("a blocked notice is one plain sentence that names the human step when one is missing", () => {
+    expect(blockedLine("TRANSFER", [{ symbol: "MFA" }])).toBe("Blocked: the agent cannot send the money until a human approves. Nothing ran.");
+    expect(blockedLine("EDIT", null)).toBe("Blocked: the agent cannot edit the draft right now. Nothing ran.");
+    expect(blockedLine("DRAFT", [], "amount over the cap")).toContain("(amount over the cap)");
   });
   it("a human approval is credited to the human", () => {
     expect(lastDecisionText({ kind: "human", symbol: "MFA", verdict: "ACCEPT", from: "DRAFTED", to: "APPROVED" })).toContain("The human may approve");
