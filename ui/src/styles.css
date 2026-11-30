@@ -783,3 +783,11 @@ dialog { border-radius: 10px; font: var(--t-sm) var(--sans); }
 .rlane { background: var(--panel); border-radius: 10px; }
 .rlane-tag { border-radius: 4px; font-family: var(--sans); letter-spacing: 0; }
 .ssv-box { border: 0; background: var(--panel); border-radius: 10px; padding: var(--s3) var(--s4); }
+
+/* a short stage keeps only the state name; the decision stays in the notices and under the drawing */
+@media (max-height: 780px) and (min-width: 901px) {
+  .readout-d, .readout-g { display: none; }
+  .readout { top: var(--s3); }
+  .readout-s { font-size: var(--t-lg); }
+}
+@media (max-width: 900px) { .readout-d { display: none; } }
