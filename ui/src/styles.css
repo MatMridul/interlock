@@ -618,6 +618,8 @@ button, input, select, textarea { font-family: inherit; }
 .choice.primary:hover:not(:disabled) { background: #7ae6b4; }
 .choice:disabled { opacity: .55; }
 .welcome-more { margin: var(--s4) 0 0; color: var(--faint); font-size: var(--t-sm); }
+.welcome-policy { color: var(--muted); } /* kept on short windows (unlike the lede): it says finance is only the first policy */
+.welcome-policy code { font-size: inherit; color: var(--ink); }
 .link { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
 .link:hover { color: var(--ink); }
 @media (max-width: 760px) { .welcome-choices { grid-template-columns: 1fr; } .welcome { place-items: start center; } }

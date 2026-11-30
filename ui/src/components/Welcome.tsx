@@ -4,6 +4,8 @@ interface Props {
   onTalk: () => void;
   onTour: () => void;
   onSkip: () => void;
+  /** opens the second policy (Safe Ship): the line under the choices says finance is only one policy */
+  onSafeShip: () => void;
   modelOff: boolean;
   /** the server wants the judge access code: the button asks for it */
   modelLocked: boolean;
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** The first screen: one question and three ways in. It leaves as soon as the first action runs. */
-export function Welcome({ onWatch, onPlay, onTalk, onTour, onSkip, modelOff, modelLocked, disabled }: Props) {
+export function Welcome({ onWatch, onPlay, onTalk, onTour, onSkip, onSafeShip, modelOff, modelLocked, disabled }: Props) {
   return (
     <section className="welcome" aria-labelledby="welcome-h" data-testid="welcome">
       <div className="welcome-in">
@@ -34,6 +36,10 @@ export function Welcome({ onWatch, onPlay, onTalk, onTour, onSkip, modelOff, mod
             <span>{modelOff ? "The live model is switched off on this server." : modelLocked ? "Needs the judge access code." : "Ask a live AI model, or try an attack on it."}</span>
           </button>
         </div>
+        <p className="welcome-more welcome-policy" data-testid="welcome-policy">
+          Finance is one policy.{" "}
+          <button type="button" className="link" onClick={onSafeShip}>Safe Ship</button>, which gates Kiro's own <code>git push</code>, is another.
+        </p>
         <p className="welcome-more">
           <button type="button" className="link" onClick={onTour}>Take the 30-second tour</button>
           <span aria-hidden="true"> · </span>
