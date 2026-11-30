@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MAX_LOG } from "../state";
+import { ledgerRows } from "../lib/geometry";
 import { parseSequence, whatIf } from "../lib/whatif";
 import type { Counters, LogEntry, Policy, Verdict } from "../types";
 
@@ -116,6 +117,13 @@ export function ProofDrawer({ open, onClose, log, counters, verdict, resizer, po
 
         {policy && (<><h3>What if</h3><p>Test a sequence against the machine. Computed here from GET /policy; no session is touched.</p><WhatIfBox policy={policy} /></>)}
 
+        {policy && (
+          <>
+            <h3>The machine</h3>
+            <p data-testid="formula">M = (Q, Σ, δ, q₀, F) with {policy.states.filter((s) => s !== "SINK").length} states, {policy.symbols.length} symbols and start state {policy.initial}. A move is allowed only where δ is defined; every other move goes to SINK and changes nothing.</p>
+            <ul className="delta" aria-label="Allowed transitions">{ledgerRows(policy).map((r) => <li key={r.key}>{r.text}</li>)}</ul>
+          </>
+        )}
         <h3>The 12 invariants</h3>
         <ol>
           {INVARIANTS.map((v) => <li key={v.id}>{v.text} <span className="ptr">{v.id}, see {v.where}</span></li>)}

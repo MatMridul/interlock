@@ -62,7 +62,7 @@ export function SafeShipView({ reduced }: { reduced: boolean }) {
             the generated table, read-only.
           </p>
           <div className="ssv-stage">
-            <Stage policy={data.policy} current={current} locked={false} fxRef={fxRef} wordLength={shown} lastDecision="n/a"
+            <Stage policy={data.policy} current={current} locked={false} fxRef={fxRef} wordLength={shown}
               lastTaken={last && !last.refused ? { from: last.from, symbol: last.symbol } : null}
               replayLabel={last ? data.recorded.label : null} />
           </div>
@@ -90,7 +90,7 @@ export function SafeShipView({ reduced }: { reduced: boolean }) {
               {steps.slice(0, shown).map((s) => (
                 <li key={s.n} data-refused={s.refused || undefined}>
                   <b>{s.symbol}</b> <code>{s.action}</code>{" "}
-                  {s.refused ? <span className="no">REFUSED in {s.from}. {s.message}</span> : <span className="ok">allowed, state {s.to}</span>}
+                  {s.refused ? <span className="no">Refused in {s.from}. {s.message}</span> : <span className="ok">allowed, state {s.to}</span>}
                 </li>
               ))}
             </ol>

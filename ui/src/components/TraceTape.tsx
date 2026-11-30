@@ -46,8 +46,9 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
   }, []);
   const gaps = Math.max(1, lanes.length - 1);
   const lane = Math.min(40, LANE + Math.max(0, bodyH - BASE_H) / gaps);
-  const cellTop = LANE_TOP + gaps * lane + 6;
-  const level = (st: string) => LANE_TOP + lanes.indexOf(st) * lane;
+  const laneTop = beats.length === 0 ? 20 : LANE_TOP; // before the first move the lanes sit high: nothing hangs above them yet
+  const cellTop = laneTop + gaps * lane + 6;
+  const level = (st: string) => laneTop + lanes.indexOf(st) * lane;
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
@@ -66,10 +67,10 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
   return (
     <section className="tape" data-tour="tape" aria-labelledby="tape-h" data-collapsed={collapsed || undefined}>
       <div className="tape-h">
-        <h2 id="tape-h">Trace tape</h2>
+        <h2 id="tape-h">What actually ran</h2>
         {onToggle && <button type="button" className="tg" aria-expanded={!collapsed} aria-controls="tape-body" onClick={onToggle} title="Collapse the tape to one line or expand it">{collapsed ? "Expand" : "Collapse"}</button>}
         {collapsed ? <span className="tape-one" data-testid="tape-one">w = {accepted.length ? accepted.map((b) => b.symbol).join(" ") : "empty"} · {ghosts.length} blocked</span>
-          : <span className="tape-note">executed word w · BLOCKED proposals hang above as VOID and are never written</span>}
+          : <span className="tape-note" data-testid="tape-note" data-empty={beats.length === 0 || undefined}>{beats.length === 0 ? "Nothing has run yet." : "Allowed actions are written here in order. Blocked ones hang above and never run."}</span>}
         {!collapsed && accepted.length > 0 && onScrub && (
           <label className="scrub" data-testid="scrub">
             <span>{scrub === null ? "live" : "replay"}</span>
@@ -84,20 +85,20 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
         {readOnly && <span className="replay-flag" role="status">REPLAY · read only</span>}
         {replay && logCount > 0 && (
           <span className={`chk${replay.inLanguage ? "" : " bad"}`} role="status">
-            executed trace {replay.inLanguage ? "is" : "is NOT"} in L(M)
-            <span> (the server's executed log of {logCount}, replayed through GET /policy)</span>
+            {replay.inLanguage ? "Check passed: every executed step follows the rules" : "Check failed: an executed step breaks the rules"}
+            <span> (the server's log of {logCount}, replayed against the policy)</span>
           </span>
         )}
       </div>
-      <div className="tapes" id="tape-body" ref={scroller} hidden={collapsed} tabIndex={0} aria-label="Trace tape, scrollable">
+      <div className="tapes" id="tape-body" ref={scroller} hidden={collapsed} tabIndex={0} aria-label="What actually ran, scrollable">
         <div className="lanes" aria-hidden="true">
-          {lanes.map((l, i) => <div key={l} className="lane-lab" style={{ top: LANE_TOP - 7 + i * lane }}>{l}</div>)}
+          {lanes.map((l, i) => <div key={l} className="lane-lab" style={{ top: laneTop - 7 + i * lane }}>{l}</div>)}
         </div>
         <div className="chart" style={{ width: W, marginLeft: 0 }}>
           <svg width={W} height={cellTop} aria-hidden="true">
             {lanes.map((l) => <line key={l} x1={0} x2={W} y1={level(l)} y2={level(l)} stroke="#1f2f29" strokeDasharray="2 4" />)}
-            <path d={d} fill="none" stroke="#7dffb2" strokeWidth="1.6" style={{ filter: "drop-shadow(0 0 4px #7dffb2)" }} />
-            {accepted.map((b, i) => <circle key={i} cx={LEFT + i * PITCH + 43} cy={level(b.to)} r="3.5" fill={b.kind === "human" ? "#ffb347" : "#7dffb2"} />)}
+            <path d={d} fill="none" stroke="#62d9a2" strokeWidth="1.4" />
+            {accepted.map((b, i) => <circle key={i} cx={LEFT + i * PITCH + 43} cy={level(b.to)} r="3.5" fill={b.kind === "human" ? "#ffb84d" : "#62d9a2"} />)}
             {ghosts.map((g, i) => {
               const k = (slot[g.tapeIndex] = (slot[g.tapeIndex] ?? -1) + 1);
               const x = LEFT + g.tapeIndex * PITCH + k * PITCH + 38;
@@ -111,7 +112,7 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
               return (
                 <div key={i} className="ghost" style={{ left: LEFT + g.tapeIndex * PITCH + k * PITCH }}>
                   <button type="button" className="cell-btn" onMouseEnter={() => trace(null)} aria-label={`Blocked ${g.symbol} in ${g.from}. ${g.reason ?? ""} Never written to the tape.`}>
-                    <b>VOID {g.symbol}</b><em>in {g.from}</em>
+                    <b>{g.symbol}</b><em>blocked in {g.from}</em>
                     <span className="tip" role="tooltip">{g.reason ?? "rejected"}<br />{latencyText(g)}</span>
                   </button>
                 </div>
@@ -127,8 +128,7 @@ export function TraceTape({ beats, policy, replay, logCount, scrub = null, onScr
               </button>
             </div>
           ))}
-          <div className="head-pen" aria-hidden="true" style={{ left: LEFT + accepted.length * PITCH + 43, top: LANE_TOP - 4, height: gaps * lane + 8 }} />
-          {beats.length === 0 && (<p className="tape-empty">Empty tape. Every <b>allowed</b> action is written here as one cell, left to right, with the state it led to. A <b>blocked</b> proposal hangs above as a red VOID stamp and is never written.</p>)}
+          <div className="head-pen" aria-hidden="true" style={{ left: LEFT + accepted.length * PITCH + 43, top: laneTop - 4, height: gaps * lane + 8 }} />
         </div>
       </div>
     </section>

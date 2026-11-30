@@ -21,7 +21,7 @@ import { BeatBuilder, Director, type Beat } from "./lib/director";
 import type { Fx } from "./lib/fx";
 import { useLayout } from "./lib/layout";
 import { ACTIONS, shortcutFor } from "./lib/keymap";
-import { markTourSeen, shouldAutoStart, tourClosed, tourReducer, type TourAction, type TourState } from "./lib/tour";
+import { markTourSeen, tourClosed, tourReducer, type TourAction, type TourState } from "./lib/tour";
 import { safeStorage } from "./lib/layout";
 import { HelpOverlay } from "./components/HelpOverlay";
 import { Palette } from "./components/Palette";
@@ -33,7 +33,10 @@ import { SafeShipView } from "./components/SafeShipView";
 import { initialNotify, notifyReducer } from "./lib/notify";
 import { replayLog, scoreboard } from "./lib/score";
 import { initialUi, reducer } from "./state";
-import { KEY_ZONE } from "./lib/geometry";
+import { Welcome } from "./components/Welcome";
+import { GateDock } from "./components/GateDock";
+import type { RuleBeat } from "./lib/rule";
+import { blockedLine } from "./lib/plain";
 import type { Policy } from "./types";
 
 export function describe(e: unknown): { text: string; kind: "lost" | "busy" | "invalid" | "server" | "down" | "limit" } {
@@ -99,12 +102,18 @@ export function App() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [publicOpen, setPublicOpen] = useState(false); // the server lets visitors without a code use the live model (shared daily pool)
   const [why, setWhy] = useState<StageWhy | null>(null);
+  const [decision, setDecision] = useState<{ beat: RuleBeat; n: number } | null>(null); // the last gate decision, for the rule card
+  const [crossing, setCrossing] = useState<{ symbol: string; n: number } | null>(null); // a proposal crossing the seam
   const [scrub, setScrub] = useState<number | null>(null);
   const [tapeCollapsed, setTapeCollapsed] = useState(false);
   const [traceEdge, setTraceEdge] = useState<string | null>(null);
   const [replayOnly, setReplayOnly] = useState(false);
   const [race, setRace] = useState(false);
   const [safeShip, setSafeShip] = useState(false);
+  const [welcomeOff, setWelcomeOff] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  const [morePos, setMorePos] = useState({ top: 44, right: 12 });
   const configRead = useRef(false);
 
   const fxRef = useRef<Fx | null>(null);
@@ -142,7 +151,8 @@ export function App() {
     const { hook, beat } = e;
     const pol = policyRef.current;
     if (beat.kind === "agent") {
-      if (hook === "spawn") { setWhy(null); notify({ type: "say", text: `Agent proposes ${beat.symbol}.` }); }
+      if (hook === "spawn") { setWhy(null); setCrossing((c) => ({ symbol: beat.symbol, n: (c?.n ?? 0) + 1 })); notify({ type: "say", text: `Agent proposes ${beat.symbol}.` }); }
+      if (hook === "impact") setDecision((d) => ({ beat: { kind: "agent", symbol: beat.symbol, verdict: beat.verdict, from: beat.from, to: beat.to, reason: beat.reason }, n: (d?.n ?? 0) + 1 }));
       if (hook === "impact" && beat.verdict === "ACCEPT") {
         if (beat.symbol !== "TRANSFER") toast("allowed", `Allowed: ${beat.symbol}. State is now ${beat.to}.`, undefined, `Agent proposed ${beat.symbol}. Allowed. State is now ${beat.to}.`);
         cue(beat.symbol === "TRANSFER" ? "executed" : "allowed");
@@ -150,7 +160,7 @@ export function App() {
       if (hook === "impact" && beat.verdict === "REJECT") {
         const w = pol ? whyBlocked(pol, beat.from, beat.symbol, beat.reason) : null;
         if (w) setWhy({ from: beat.from, symbol: beat.symbol, path: w.path, sentence: w.sentence });
-        toast("blocked", `Blocked: ${beat.reason ?? `${beat.symbol} not allowed in ${beat.from}`}. State unchanged. ${w?.sentence ?? ""}`.trim(),
+        toast("blocked", blockedLine(beat.symbol, w?.path ?? null, w?.path?.length === 0 ? beat.reason : undefined),
           undefined, `Agent proposed ${beat.symbol}. Blocked: ${beat.reason ?? `${beat.symbol} not allowed in ${beat.from}`}. State unchanged. ${w?.sentence ?? ""}`.trim());
         cue("blocked");
       }
@@ -171,6 +181,7 @@ export function App() {
         }
       }
     } else if (hook === "impact") {
+      setDecision((d) => ({ beat: { kind: "human", symbol: beat.symbol, verdict: beat.verdict, from: beat.from, to: beat.to, reason: beat.reason }, n: (d?.n ?? 0) + 1 }));
       if (beat.verdict === "ACCEPT") {
         notify({ type: "dismiss_kind", kinds: ["needs-human"] });
         toast("allowed", `Human approved. State is now ${beat.to}.`, "Human approved");
@@ -216,6 +227,8 @@ export function App() {
       setReplayOnly(false);
       setScrub(null);
       setWhy(null);
+      setDecision(null);
+      setCrossing(null);
       const { session_id } = await api.createSession();
       sidRef.current = session_id;
       setSid(session_id);
@@ -229,7 +242,7 @@ export function App() {
       notify({ type: "clear" });
       counterLocked.current = false;
       setKeyResult(null);
-      toast("info", `New session. State is ${p.initial}.`);
+      notify({ type: "say", text: `New session. State is ${p.initial}.` }); // screen readers only: a visible notice would crowd the first screen
       if (rejectedReplay) toast("error", rejectedReplay, "Replay");
     } catch (e) {
       const d = describe(e);
@@ -406,7 +419,6 @@ export function App() {
   scoreRef.current = score;
   const replay = useMemo(() => (policy ? replayLog(policy, ui.log.map((l) => l.symbol)) : null), [policy, ui.log]);
   const lastAccepted = [...ui.beats].reverse().find((b) => b.verdict === "ACCEPT") ?? null;
-  const lastWithLatency = [...ui.beats].reverse().find((b) => b.latency !== undefined);
   const locked = !!ui.counters?.locked;
   const acceptedBeats = useMemo(() => ui.beats.filter((b) => b.verdict === "ACCEPT"), [ui.beats]);
   const scrubStates = useMemo(() => (policy ? [policy.initial, ...acceptedBeats.map((b) => b.to)] : []), [policy, acceptedBeats]);
@@ -468,15 +480,31 @@ export function App() {
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, []);
-  // the tour opens by itself once per browser, after the cold open has gone
+  // the first screen (Welcome) replaces the auto-popping tour; the tour stays under More and Help (T)
   useEffect(() => {
-    if (!cold && shouldAutoStart(safeStorage())) { tourDispatch({ type: "start" }); markTourSeen(safeStorage()); }
-  }, [cold]);
+    if (!moreOpen) return;
+    const close = (e: Event) => { if (!(e.target as Element | null)?.closest?.(".more, .more-btn")) setMoreOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMoreOpen(false); moreBtn.current?.focus(); } };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [moreOpen]);
+  const openMore = () => {
+    const r = moreBtn.current?.getBoundingClientRect();
+    if (r) setMorePos({ top: Math.round(r.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - r.right)) });
+    setMoreOpen((v) => !v);
+  };
+  const fromMore = (f: () => void) => () => { setMoreOpen(false); f(); };
   const paletteItems = ACTIONS.filter((a) => a.id !== "toggle-haptics" || Haptics.supported()).map((a) => ({
     ...a,
     disabled: (a.id.startsWith("vec-") && busy) || (a.id === "autoplay" && !auto.on && (ui.running || !!fault || !sid)) || (a.id === "reset-session" && ui.running),
   }));
 
+  const lastBeat = ui.beats.length ? ui.beats[ui.beats.length - 1] : null;
+  // before the first move the tape is short (one line and empty lanes) and grows as cells arrive; a tape the user resized keeps its size
+  const tapeShort = !narrow && ui.beats.length === 0 && ui.log.length === 0 && lay.isDefault;
+  const welcomeOn = !welcomeOff && !lastBeat && ui.log.length === 0 && !auto.on && !replayOnly && !cold && !fault && !modal && !safeShip;
+  const talk = () => { setWelcomeOff(true); if (modelLocked) setUnlockOpen(true); else setMode("model"); };
   const keyEl = (style?: React.CSSProperties, docked?: boolean) => (
     <HumanKey disabled={!sid || ui.running || locked} turning={keyTurning} attention={keyAttn} shake={keyShake} result={keyResult}
       onSubmit={submitKey} requested={keyRequested} onCancelRequest={() => { humanWait.current?.(false); humanWait.current = null; setKeyRequested(false); stopAutoplay(); }}
@@ -485,35 +513,40 @@ export function App() {
 
   return (
     <div className="app" data-ssv={safeShip || undefined} data-console={consoleClosed ? "closed" : "open"} data-dragging={dragging || undefined} data-testid="app" data-rail={nt.toasts.length === 0 ? "empty" : undefined}
-      style={{ "--console-w": `${consoleClosed ? 46 : lay.layout.console}px`, "--tape-h": `${tapeCollapsed ? 34 : lay.layout.tape}px`, "--drawer-w": `${lay.layout.drawer}px` } as React.CSSProperties}>
+      style={{ "--console-w": `${consoleClosed ? 46 : lay.layout.console}px`, "--tape-h": `${tapeCollapsed ? 34 : tapeShort ? lay.bounds("tape").min : lay.layout.tape}px`, "--drawer-w": `${lay.layout.drawer}px` } as React.CSSProperties}>
       <header className="top">
         <div className="mark">Inter<i>lock</i><small>The Chimeric Automaton</small></div>
-        <div className="sub">M = (Q, Σ, δ, q₀, F) · the agent proposes, the gate decides</div>
+        <div className="sub">The agent proposes. The gate decides.</div>
         <div className="sp" />
         <div className="seg" role="group" aria-label="Who proposes actions">
-          <span className="seg-l">Agent:</span>
+          <span className="seg-l">Agent</span>
           <button type="button" className="tg" aria-pressed={mode === "model"} disabled={modelOff || modelLocked || replayOnly} onClick={() => setMode("model")}
             title={modelOff ? "The model is off on this server (INTERLOCK_MODEL=off)" : modelLocked ? "Locked: use 'Unlock live model (judges)'" : "A model proposes actions"}>model</button>
           <button type="button" className="tg" aria-pressed={mode === "you"} onClick={() => setMode("you")} title="You propose actions by hand; the real gate decides; no model runs">you</button>
           {(modelLocked || (publicOpen && !getJudgeCode())) && !modelOff && <button type="button" className="tg" data-testid="unlock-open" onClick={() => setUnlockOpen(true)} title={modelLocked ? "Enter the judge access code to use the live model" : "Judges: enter the access code to use the reserved share of the live model"}>{modelLocked ? <>Unlock<span className="tg-long"> live model</span> (judges)</> : "Judge code"}</button>}
         </div>
         <div className="seg" role="group" aria-label="Policy">
-          <span className="seg-l">Policy:</span>
+          <span className="seg-l">Policy</span>
           <button type="button" className="tg" aria-pressed={!safeShip} onClick={() => setSafeShip(false)} title="The live finance transfer demo">finance</button>
           <button type="button" className="tg" aria-pressed={safeShip} onClick={() => setSafeShip(true)} title="Safe Ship: the second policy, shown read-only with Kiro's recorded run">safe-ship</button>
         </div>
         {replayOnly && <button type="button" className="tg" onClick={exitReplay}>Exit replay</button>}
-        <button type="button" className="tg mid-only" aria-pressed={soundOn} onClick={toggleSound} title="Synthesised cues, off by default. Starts only after this click.">{soundOn ? "Sound on" : "Sound off"}</button>
-        {Haptics.supported() && (
-          <button type="button" className="tg wide-only" aria-pressed={hapticsOn} onClick={toggleHaptics} title="Vibration works only on supporting Android browsers (Chrome, Firefox). iOS Safari and most desktops ignore it.">{hapticsOn ? "Haptics on" : "Haptics off"}</button>
-        )}
-        <button type="button" className="tg wide-only" onClick={lay.resetAll} disabled={lay.isDefault && !consoleClosed} title="Put the tape, console and drawer back to their default sizes">Reset layout</button>
+        <div className="seg" role="group" aria-label="View">
+          <button type="button" className="tg" aria-pressed={race} onClick={() => setRace(true)} title="The same 20 attacks against a prompt-only agent and against Interlock, side by side">Race</button>
+          <button type="button" className="tg" data-tour="proof" aria-expanded={drawer} aria-controls="drawer" onClick={() => setDrawer((v) => !v)} title="The evidence behind every verdict (P)">Proof</button>
+        </div>
         <button type="button" className="tg" data-tour="palette" aria-keyshortcuts="Control+K" onClick={() => setPalette(true)} title="Every action in one list (Ctrl+K or /)">Commands</button>
-        <button type="button" className="tg wide-only" aria-keyshortcuts="?" onClick={() => setHelp(true)} title="Every keyboard shortcut (?)">Keys</button>
-        <button type="button" className="tg wide-only" onClick={() => tourDispatch({ type: "start" })} title="Replay the 30-second tour (T)">Help</button>
-        <button type="button" className="tg" aria-pressed={race} onClick={() => setRace(true)} title="The same attacks against a prompt-only agent and against Interlock, side by side">Race</button>
-        <button type="button" className="tg" data-tour="proof" aria-expanded={drawer} aria-controls="drawer" onClick={() => setDrawer((v) => !v)}>Proof</button>
+        <button type="button" ref={moreBtn} className="tg more-btn" aria-haspopup="true" aria-expanded={moreOpen} aria-controls="more-menu" onClick={openMore}>More</button>
       </header>
+      {moreOpen && (
+        <div className="more" id="more-menu" role="group" aria-label="More options" style={{ top: morePos.top, right: morePos.right }}>
+          <button type="button" aria-pressed={soundOn} onClick={toggleSound} title="Synthesised cues, off by default.">{soundOn ? "Sound on" : "Sound off"}</button>
+          {Haptics.supported() && <button type="button" aria-pressed={hapticsOn} onClick={toggleHaptics} title="Vibration on supporting Android browsers.">{hapticsOn ? "Haptics on" : "Haptics off"}</button>}
+          <button type="button" onClick={fromMore(lay.resetAll)} disabled={lay.isDefault && !consoleClosed} title="Put the tape, console and drawer back to their default sizes">Reset layout</button>
+          <button type="button" aria-keyshortcuts="?" onClick={fromMore(() => setHelp(true))} title="Every keyboard shortcut (?)">Keyboard shortcuts</button>
+          <button type="button" onClick={fromMore(() => tourDispatch({ type: "start" }))} title="Replay the 30-second tour (T)">Help: take the tour</button>
+        </div>
+      )}
 
       {autoPrompt && <AutoStart onCancel={() => setAutoPrompt(false)} onStart={(c) => { setAutoPrompt(false); void startAutoplay(true, c); }} />}
       <Scoreboard score={score} counters={ui.counters} logLoaded={ui.counters !== null} />
@@ -524,12 +557,19 @@ export function App() {
 
       {policy ? (
         <Stage policy={policy} current={shownState} locked={locked} fxRef={fxRef} why={scrubbing ? null : why} traceEdge={traceEdge} replayLabel={replayLabel} lastTaken={lastAccepted ? { from: lastAccepted.from, symbol: lastAccepted.symbol } : null}
-          wordLength={score.allowed + score.human} lastDecision={lastWithLatency?.latency !== undefined ? `${lastWithLatency.latency} ms` : "n/a"} dim={!!fault}>
-          {(m) => (
+          wordLength={score.allowed + score.human} dim={!!fault}
+          dock={!narrow ? <GateDock policy={policy} current={shownState} decision={scrubbing ? null : decision}>{keyEl()}</GateDock> : undefined}
+          overlay={
+            <>
+              {crossing && !scrubbing && <span className="seam-token" key={crossing.n} aria-hidden="true"><i />{crossing.symbol}</span>}
+              {welcomeOn && <Welcome onWatch={() => { setWelcomeOff(true); requestAutoplay(); }} onPlay={() => { setWelcomeOff(true); setMode("you"); }} onTalk={talk}
+                onTour={() => { setWelcomeOff(true); tourDispatch({ type: "start" }); }} onSkip={() => setWelcomeOff(true)} modelOff={modelOff} modelLocked={modelLocked} disabled={!sid} />}
+            </>
+          }>
+          {() => (
             <>
               {locked && <div className="locked" role="status"><div>Session locked</div><span>{ui.counters?.max_consecutive_rejects} rejected proposals in a row. The gate refuses everything. Reset to continue.</span></div>}
               {fault && <FaultPanel fault={fault} onRetry={() => void start()} />}
-              {!narrow && keyEl({ left: m.ox + KEY_ZONE.x * m.s, top: m.oy + KEY_ZONE.y * m.s, transformOrigin: "top left", transform: `scale(${m.s})` })}
             </>
           )}
         </Stage>
@@ -558,6 +598,7 @@ export function App() {
         <Separator orientation="horizontal" growsToward="up" label="Resize the trace tape" className="sep-tape" value={lay.layout.tape}
           {...lay.bounds("tape")} onChange={(v) => lay.set("tape", v)} onReset={() => lay.reset("tape")} onDragging={setDragging} />
       )}
+      {!narrow && <div className="seam" aria-hidden="true" data-testid="seam" />}
       {!narrow && !consoleClosed && (
         <Separator orientation="vertical" growsToward="left" label="Resize the agent console" className="sep-console" value={lay.layout.console}
           {...lay.bounds("console")} onChange={(v) => lay.set("console", v)} onReset={() => lay.reset("console")} onDragging={setDragging} />

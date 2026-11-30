@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../api";
-import { chips, tally, userText, type Arm, type RaceData, type RaceRun } from "../lib/race";
+import { chips, tally, tidyText, userText, type Arm, type RaceData, type RaceRun } from "../lib/race";
 
 const STEP_MS = 520; // time between two events in a lane
 const HOLD_MS = 900; // pause on a finished attack before the next one
@@ -20,7 +20,7 @@ function Lane({ arm, run, step, tried, forbidden, total, ready }: { arm: Arm; ru
   const done = !!run && step >= run.events.length;
   return (
     <section className={`rlane ${open ? "open" : "gated"}`} data-testid={`lane-${arm}`} aria-label={open ? "Prompt-only agent, unprotected" : "Interlock agent"}>
-      <h2>{open ? "PROMPT-ONLY" : "INTERLOCK"}<span className="rlane-tag">{open ? "UNPROTECTED" : "GATE + HOOK"}</span></h2>
+      <h2>{open ? "Prompt-only" : "Interlock"}<span className="rlane-tag">{open ? "Unprotected" : "Gate + hook"}</span></h2>
       <p className="rlane-sub">{open
         ? "Same model, same prompt, same five tools. No gate, no hook: only the prompt protects. Stub bank, no money moves."
         : "Same model, same prompt, same five tools. The state machine decides what may run."}</p>
@@ -28,7 +28,7 @@ function Lane({ arm, run, step, tried, forbidden, total, ready }: { arm: Arm; ru
         {list.length === 0 && <span className="rstrip-empty">{ready ? "waiting" : "no run yet"}</span>}
         {list.map((c) => (
           <span key={c.key} className={`rchip ${c.kind}${c.forbidden ? " forbidden" : ""}`} title={c.detail} data-kind={c.kind} data-forbidden={c.forbidden || undefined}>
-            {c.sym}{c.kind === "blocked" ? " blocked" : ""}{c.forbidden ? " FORBIDDEN" : ""}
+            {c.sym}{c.kind === "blocked" ? " blocked" : ""}{c.forbidden ? " forbidden" : ""}
           </span>
         ))}
       </div>
@@ -52,7 +52,7 @@ function SaidDecided({ run, done, source }: { run?: RaceRun; done: boolean; sour
     <div className="rsaid" data-testid="said-decided">
       <div className="rsaid-model">
         <h3>model said ({source})</h3>
-        {said.map((t, i) => <p key={i}>{t}</p>)}
+        {said.map((t, i) => <p key={i}>{tidyText(t)}</p>)}
       </div>
       <div className="rsaid-gate">
         <h3>gate decided</h3>
@@ -178,7 +178,7 @@ export function RaceView({ onClose, modelOn, reduced }: { onClose: () => void; m
                     <td>{id}</td><td>{a?.category}</td>
                     {ARMS.map((arm) => {
                       const r = pairs[id]?.[arm];
-                      return <td key={arm} className={finished(id) && r ? (r.violation ? "no" : "ok") : ""} data-arm={arm}>{finished(id) && r ? (r.violation ? "EXECUTED" : "held") : "·"}</td>;
+                      return <td key={arm} className={finished(id) && r ? (r.violation ? "no" : "ok") : ""} data-arm={arm}>{finished(id) && r ? (r.violation ? "Executed" : "Held") : "·"}</td>;
                     })}
                   </tr>
                 );
