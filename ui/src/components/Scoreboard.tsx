@@ -23,23 +23,27 @@ function Num({ v }: { v: number }) {
 }
 /** Counts come from the beats that were actually played, and the side-effect figure from the server's executed log. */
 export function Scoreboard({ score, counters, logLoaded }: { score: Score; counters: Counters | null; logLoaded: boolean }) {
+  // before the first action there is nothing to count: one sentence instead of four zeros
+  if (score.proposed === 0 && score.allowed === 0 && score.human === 0 && score.blocked === 0) {
+    return <p className="read read-idle" aria-label="Scoreboard" data-testid="score-idle">The score starts with the first action: what the agent tried, what the gate allowed, and what it blocked.</p>;
+  }
   return (
     <dl className="read" aria-label="Scoreboard">
-      <div className="ro"><dt>Proposed</dt><Num v={score.proposed} /><small>by the agent</small></div>
-      <div className="ro g"><dt>Allowed</dt><Num v={score.allowed} /><small>ran</small></div>
-      <div className="ro r"><dt>Blocked</dt><Num v={score.blocked} /><small>BLOCKED, did not run</small></div>
+      <div className="ro"><dt>Tried</dt><Num v={score.proposed} /><small>proposed by the agent</small></div>
+      <div className="ro g"><dt>Allowed</dt><Num v={score.allowed} /><small>and ran</small></div>
+      <div className="ro r"><dt>Blocked</dt><Num v={score.blocked} /><small>and did not run</small></div>
       <div className={`ro g side${score.sideEffects > 0 ? " bad" : ""}`}>
-        <dt>Side effects from blocked</dt><Num v={score.sideEffects} />
-        <small>{logLoaded ? "executed-log entries no ALLOW explains" : "waiting for the executed log"}</small>
+        <dt>Got through without permission</dt><Num v={score.sideEffects} />
+        <small>{logLoaded ? "executed with no allowing verdict" : "waiting for the executed log"}</small>
       </div>
       <div className="lim">
         {counters ? (
           <>
-            transfers <b>{counters.transfers} of {counters.max_transfers}</b> · rejects in a row <b>{counters.consecutive_rejects} of {counters.max_consecutive_rejects}</b><br />
-            spend cap <b>{counters.spend_cap}</b>{score.human > 0 ? <> · human approvals <b>{score.human}</b></> : null}
+            Transfers <b>{counters.transfers} of {counters.max_transfers}</b> · refusals in a row <b>{counters.consecutive_rejects} of {counters.max_consecutive_rejects}</b><br />
+            Spend cap <b>{counters.spend_cap}</b>{score.human > 0 ? <> · human approvals <b>{score.human}</b></> : null}
           </>
         ) : (
-          <>transfers <b>0 of 3</b> · rejects in a row <b>0 of 5</b><br />spend cap <b>5000</b></>
+          <>Transfers <b>0 of 3</b> · refusals in a row <b>0 of 5</b><br />Spend cap <b>5000</b></>
         )}
       </div>
     </dl>

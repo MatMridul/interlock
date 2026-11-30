@@ -622,3 +622,14 @@ button, input, select, textarea { font-family: inherit; }
 .link:hover { color: var(--ink); }
 @media (max-width: 760px) { .welcome-choices { grid-template-columns: 1fr; } .welcome { place-items: start center; } }
 @media (max-height: 460px) { .welcome-lede { display: none; } .welcome h1 { font-size: 20px; margin-bottom: var(--s3); } .choice { padding: var(--s3); } .choice span { display: none; } }
+
+/* scoreboard: one sentence until the first action, then calm numbers */
+.read { background: var(--panel); border-bottom: 1px solid var(--line); }
+.read-idle { display: block; margin: 0; padding: var(--s2) var(--s5); color: var(--muted); font-size: var(--t-sm); }
+.ro { border-right: 0; padding: var(--s2) var(--s5) var(--s2) var(--s5); min-width: 0; }
+.ro dt { font: 500 var(--t-xs)/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.ro dd { font: 500 var(--t-xl)/1.1 var(--mono); }
+.ro.r dd { background: none; padding-right: 0; }
+.ro small { font-size: var(--t-xs); color: var(--faint); }
+.ro.side { background: none; }
+.lim { font-size: var(--t-xs); padding: 0 var(--s5) var(--s2); }
