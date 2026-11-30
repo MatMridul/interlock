@@ -70,22 +70,17 @@ export function HumanKey({ disabled, turning, attention, shake, result, onSubmit
         <g className="kh"><circle cx="23" cy="18" r="6" className="k" /><path d="M23 24v14M23 32h6M23 38h4" className="k" /></g>
         <g className="cover"><rect x="2" y="2" width="42" height="42" className="k" fill="rgba(255,179,71,.14)" /><path d="M2 2L44 44M44 2L2 44" className="k" strokeDasharray="3 3" /></g>
       </svg>
-      <h2>Human key</h2>
-      <p>HUMAN ONLY. The agent has no tool, endpoint or button for approval (MFA).</p>
-      {!lifted ? (
-        <button type="button" className="btn-key" disabled={disabled} aria-expanded="false" onClick={() => setLifted(true)}>Lift cover</button>
-      ) : (
-        <div style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="btn-key" disabled={disabled} onClick={() => setOpen(true)}>Enter code…</button>
-          <button type="button" className="btn-ghost" onClick={() => setLifted(false)}>Close cover</button>
-        </div>
-      )}
+      <div className="key-body">
+        <h2>Human approval</h2>
+        <p>Only a person can approve a transfer. The agent has no tool, button or endpoint for this step.</p>
+        <button type="button" className="btn-key" disabled={disabled} onClick={() => { setLifted(true); setOpen(true); }}>Approve as the human…</button>
+      </div>
       <div className={`res${result && !result.ok ? " bad" : ""}`} role="status" aria-live="polite">{result?.message ?? ""}</div>
 
       <dialog ref={dlg} aria-labelledby="key-h" onClose={() => { setOpen(false); setCode(""); if (requested) onCancelRequest(); }}>
         <form method="dialog" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <h3 id="key-h">Turn the key</h3>
-          <p className="dnote">Enter the demo code set by the server. It is never shown here and never sent to the agent.</p>
+          <h3 id="key-h">Approve as the human</h3>
+          <p className="dnote">Enter the demo code set on the server. It is never shown here and never sent to the agent.</p>
           <label htmlFor="key-code" className="sr">Demo code</label>
           <input id="key-code" type="password" autoComplete="off" value={code} maxLength={64} onChange={(e) => setCode(e.target.value)}
             style={{ width: "100%", background: "var(--void)", border: "1px solid var(--amber-dim)", color: "var(--amber)", padding: "6px 8px", font: "inherit" }} />
@@ -99,7 +94,7 @@ export function HumanKey({ disabled, turning, attention, shake, result, onSubmit
           <p className={`dmsg${msg && !msg.ok ? " bad" : ""}`} role="status" aria-live="polite">{msg && !msg.ok ? msg.message : ""}</p>
           <div className="da">
             <button type="button" className="btn-ghost" onClick={close}>Cancel</button>
-            <button type="submit" className="btn-key" disabled={busy || !code}>{busy ? "Checking" : "Turn key"}</button>
+            <button type="submit" className="btn-key" disabled={busy || !code}>{busy ? "Checking" : "Approve"}</button>
           </div>
         </form>
       </dialog>
