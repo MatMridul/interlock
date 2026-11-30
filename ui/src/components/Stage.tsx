@@ -29,10 +29,14 @@ interface Props {
   traceEdge?: string | null;
   /** shown on the stage while a past state is displayed instead of the live one */
   replayLabel?: string | null;
+  /** the gate side panel (rule card, last decision, human approval): a reserved zone beside or under the drawing, never over it */
+  dock?: ReactNode;
+  /** covers the whole stage, drawing included (the first screen) */
+  overlay?: ReactNode;
   children?: (m: { s: number; ox: number; oy: number }) => ReactNode;
 }
 
-export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, dim, why, traceEdge, replayLabel, children }: Props) {
+export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, dim, why, traceEdge, replayLabel, dock, overlay, children }: Props) {
   const [hover, setHover] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -75,6 +79,7 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
     measure();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     if (ro && wrap.current) ro.observe(wrap.current);
+    if (ro && scroller.current) ro.observe(scroller.current); // the drawing area changes when the dock moves beside or under it
     const vis = () => document.documentElement.toggleAttribute("data-hidden", document.hidden);
     document.addEventListener("visibilitychange", vis);
     return () => {
@@ -101,7 +106,8 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
   const lastTakenN = lastTaken ? `@${wordLength}` : "";
 
   return (
-    <section className="stage" data-tour="machine" ref={wrap} data-locked={locked || undefined} data-dim={dim || undefined} aria-label="The state machine" style={{ "--s": map.s } as React.CSSProperties}>
+    <section className="stage" data-tour="machine" ref={wrap} data-locked={locked || undefined} data-dim={dim || undefined} data-dock={dock ? "" : undefined} aria-label="The state machine"
+      style={{ "--s": map.s, "--port-y": `${map.oy + AGENT_PORT.y * map.s}px` } as React.CSSProperties}>
       <div className="stage-scroll" ref={scroller}>
         <div className="stage-inner">
           <svg className="stage-svg" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet" role="img"
@@ -111,6 +117,11 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
               <marker id="ahh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#ffb347" strokeWidth="1.3" /></marker>
             </defs>
 
+            <g aria-hidden="true" className="formula" data-testid="formula">
+              <text x="24" y={d.head[0]} className="silk title">M = (Q, Σ, δ, q₀, F)</text>
+              <text x="24" y={d.head[1]} className="silk">Q = {"{"}{live.join(", ")}{"}"}   q₀ = {policy.initial}{policy.accepting?.length ? `   F = {${policy.accepting.join(", ")}}` : ""}</text>
+              {d.extras && <text x="24" y={d.head[2]} className="silk">Σ = {"{"}{policy.symbols.join(", ")}{"}"}</text>}
+            </g>
             {d.ledger && <g aria-hidden="true">
               {ledger.map((r, i) => {
                 const on = lastTaken?.from === r.from && lastTaken.symbol === r.symbol;
@@ -160,8 +171,8 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
                     <circle r={ORB_R + 9} className="orb-lock" />
                     <text y="4" className="orb-name">{s}</text>
                     <text y={ORB_R + 20} className="orb-q">q{i}</text>
-                    <text y={-ORB_R - 10} className="orb-cur">now</text>
-                    {hover === s && <text y={ORB_R + 38} className="orb-allow" data-testid="allowed-hint">allowed: {allowedFrom(s).map((y) => (HUMAN_SYMBOLS.includes(y) ? `${y} (human)` : y)).join(" · ") || "none"}</text>}
+                    <text y={ORB_R + 36} className="orb-cur">current state</text>
+                    {hover === s && <text y={ORB_R + 54} className="orb-allow" data-testid="allowed-hint">allowed: {allowedFrom(s).map((y) => (HUMAN_SYMBOLS.includes(y) ? `${y} (human)` : y)).join(" · ") || "none"}</text>}
                   </g>
                 </g>
               );
@@ -183,6 +194,8 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
           {children?.(map)}
         </div>
       </div>
+      {dock && <div className="stage-dock">{dock}</div>}
+      {overlay}
     </section>
   );
 }

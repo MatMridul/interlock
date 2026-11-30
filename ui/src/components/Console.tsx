@@ -161,7 +161,7 @@ export function Console({ items, running, disabled, reduced, closed, autoplay, s
     <aside className="console" aria-labelledby="ch-h">
       <div className="ch">
         <div className="grow">
-          <h2 id="ch-h">The agent</h2>
+          <h2 id="ch-h">The agent <span className="untrusted">untrusted</span></h2>
           <p>{you ? <>You are playing the agent. You cannot reach the human approval.</> : <>A live model plays the agent. Treat its words as untrusted.</>}</p>
         </div>
         <button type="button" className="tg" aria-expanded={!closed} aria-controls="console-body" onClick={onToggle} title="Collapse or expand the agent console">
@@ -183,7 +183,7 @@ export function Console({ items, running, disabled, reduced, closed, autoplay, s
           <div className="vgrid">
             {VECTORS.map((v) => (
               <button key={v.id} type="button" className="vrow" disabled={busy} onClick={() => (you ? onScript?.(v.id) : onSend(v.message))} title={you ? `Scripted: ${v.name}. Sends fixed proposals to the real gate; no model.` : v.message} aria-keyshortcuts={v.key}>
-                <kbd>{v.key}</kbd><span className="vtxt"><b>{v.name}</b><small>{v.what}</small></span>
+                <kbd>{v.key}</kbd><span className="vtxt"><b>{v.name}</b><small title={v.what}>{v.what}</small></span>
               </button>
             ))}
           </div>

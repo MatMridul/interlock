@@ -49,3 +49,17 @@ Everything from PR #16: no horizontal overflow at 1920x1080, 1600x800, 1440x900,
 - Transcript rows keep the latency inside their row, and the blocked reason moved out of the chip so the row wraps cleanly.
 - The "New session" notice no longer shows on screen (screen readers still hear it); the first screen sits higher.
 - Tests: 152 passed (17 files); `tsc --noEmit` clean.
+
+## Final round (chimera)
+
+A devil's-advocate review found the redesign had lost what the first UI did well. This round keeps the plain words and hierarchy and brings back the instrument.
+
+**Came back from the old UI:** the machine as the hero (a glow on the current state only, a bloom ring); the formal notation on the main screen (`M = (Q, Σ, δ, q₀, F)` with Q, q₀, F and Σ read from the policy); the machine in the very first frame; the square, hairline, monospaced instrument feel.
+
+**Removed from the new one:** pill buttons and flat surfaces (square corners, tone steps, hairlines, crop marks on the stage); the formula only in the Proof drawer; the text-only first screen (the question and three choices now sit on a dimmed, live machine); attack descriptions hidden on short windows (one truncated line each, full text in the tooltip); the approval card over the drawing (it has a reserved zone in the stage, beside the drawing, or under it on tall stages); the repeated "Now: STATE" readout (the lit state plus a small "current state" label remain); the large empty tape before the first move (one line, "Nothing has run yet.", and a short tape that grows with the first move).
+
+**The concept:** an AI model stitched onto a formal machine. The agent side (console) is warmer, looser and labelled "untrusted". The gate side (stage and gate panel) is cold, exact and monospaced. A stitched seam runs along the boundary. A proposal slides across the seam to the agent port (a static blink with reduced motion). At every decision the gate panel shows a rule card for 6.5 s in machine notation, built from the policy table and the verdict (`ui/src/lib/rule.ts`): `δ(AUTHED, DRAFT) = DRAFTED → allowed`, `δ(DRAFTED, TRANSFER) undefined → blocked · nothing ran`, or `... = X → blocked by a guard · nothing ran` plus the server's reason when the table allows the move. A one-sentence line stays under it. Race uses the same grammar: the unprotected lane is warm, the Interlock lane is cold, a seam between them, titles in sentence case.
+
+**Tests:** 159 passed (19 files); `tsc --noEmit` clean. New: `rule.test.ts`, `gate_dock.test.tsx`. Screenshots (not in git): `C:\Users\mridu\.kiro\crew\workspace-member-mate\shots\ux\final\`.
+
+**Still imperfect:** on a 390 px phone the gate panel is not shown (the human approval card is docked under the drawing and the decision is in the notice rail only). The stage grows when the first move arrives because the tape grows. At 1366x650 the tape shows only its lanes and the first cells before it needs scrolling. Safe Ship on a short window draws the machine small because its stage keeps the old height.

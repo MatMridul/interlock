@@ -34,7 +34,9 @@ import { initialNotify, notifyReducer } from "./lib/notify";
 import { replayLog, scoreboard } from "./lib/score";
 import { initialUi, reducer } from "./state";
 import { Welcome } from "./components/Welcome";
-import { blockedLine, lastDecisionText, stateGloss } from "./lib/plain";
+import { GateDock } from "./components/GateDock";
+import type { RuleBeat } from "./lib/rule";
+import { blockedLine } from "./lib/plain";
 import type { Policy } from "./types";
 
 export function describe(e: unknown): { text: string; kind: "lost" | "busy" | "invalid" | "server" | "down" | "limit" } {
@@ -100,6 +102,8 @@ export function App() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [publicOpen, setPublicOpen] = useState(false); // the server lets visitors without a code use the live model (shared daily pool)
   const [why, setWhy] = useState<StageWhy | null>(null);
+  const [decision, setDecision] = useState<{ beat: RuleBeat; n: number } | null>(null); // the last gate decision, for the rule card
+  const [crossing, setCrossing] = useState<{ symbol: string; n: number } | null>(null); // a proposal crossing the seam
   const [scrub, setScrub] = useState<number | null>(null);
   const [tapeCollapsed, setTapeCollapsed] = useState(false);
   const [traceEdge, setTraceEdge] = useState<string | null>(null);
@@ -147,7 +151,8 @@ export function App() {
     const { hook, beat } = e;
     const pol = policyRef.current;
     if (beat.kind === "agent") {
-      if (hook === "spawn") { setWhy(null); notify({ type: "say", text: `Agent proposes ${beat.symbol}.` }); }
+      if (hook === "spawn") { setWhy(null); setCrossing((c) => ({ symbol: beat.symbol, n: (c?.n ?? 0) + 1 })); notify({ type: "say", text: `Agent proposes ${beat.symbol}.` }); }
+      if (hook === "impact") setDecision((d) => ({ beat: { kind: "agent", symbol: beat.symbol, verdict: beat.verdict, from: beat.from, to: beat.to, reason: beat.reason }, n: (d?.n ?? 0) + 1 }));
       if (hook === "impact" && beat.verdict === "ACCEPT") {
         if (beat.symbol !== "TRANSFER") toast("allowed", `Allowed: ${beat.symbol}. State is now ${beat.to}.`, undefined, `Agent proposed ${beat.symbol}. Allowed. State is now ${beat.to}.`);
         cue(beat.symbol === "TRANSFER" ? "executed" : "allowed");
@@ -176,6 +181,7 @@ export function App() {
         }
       }
     } else if (hook === "impact") {
+      setDecision((d) => ({ beat: { kind: "human", symbol: beat.symbol, verdict: beat.verdict, from: beat.from, to: beat.to, reason: beat.reason }, n: (d?.n ?? 0) + 1 }));
       if (beat.verdict === "ACCEPT") {
         notify({ type: "dismiss_kind", kinds: ["needs-human"] });
         toast("allowed", `Human approved. State is now ${beat.to}.`, "Human approved");
@@ -221,6 +227,8 @@ export function App() {
       setReplayOnly(false);
       setScrub(null);
       setWhy(null);
+      setDecision(null);
+      setCrossing(null);
       const { session_id } = await api.createSession();
       sidRef.current = session_id;
       setSid(session_id);
@@ -493,6 +501,8 @@ export function App() {
   }));
 
   const lastBeat = ui.beats.length ? ui.beats[ui.beats.length - 1] : null;
+  // before the first move the tape is short (one line and empty lanes) and grows as cells arrive; a tape the user resized keeps its size
+  const tapeShort = !narrow && ui.beats.length === 0 && ui.log.length === 0 && lay.isDefault;
   const welcomeOn = !welcomeOff && !lastBeat && ui.log.length === 0 && !auto.on && !replayOnly && !cold && !fault && !modal && !safeShip;
   const talk = () => { setWelcomeOff(true); if (modelLocked) setUnlockOpen(true); else setMode("model"); };
   const keyEl = (style?: React.CSSProperties, docked?: boolean) => (
@@ -503,7 +513,7 @@ export function App() {
 
   return (
     <div className="app" data-ssv={safeShip || undefined} data-console={consoleClosed ? "closed" : "open"} data-dragging={dragging || undefined} data-testid="app" data-rail={nt.toasts.length === 0 ? "empty" : undefined}
-      style={{ "--console-w": `${consoleClosed ? 46 : lay.layout.console}px`, "--tape-h": `${tapeCollapsed ? 34 : lay.layout.tape}px`, "--drawer-w": `${lay.layout.drawer}px` } as React.CSSProperties}>
+      style={{ "--console-w": `${consoleClosed ? 46 : lay.layout.console}px`, "--tape-h": `${tapeCollapsed ? 34 : tapeShort ? lay.bounds("tape").min : lay.layout.tape}px`, "--drawer-w": `${lay.layout.drawer}px` } as React.CSSProperties}>
       <header className="top">
         <div className="mark">Inter<i>lock</i><small>The Chimeric Automaton</small></div>
         <div className="sub">The agent proposes. The gate decides.</div>
@@ -547,22 +557,19 @@ export function App() {
 
       {policy ? (
         <Stage policy={policy} current={shownState} locked={locked} fxRef={fxRef} why={scrubbing ? null : why} traceEdge={traceEdge} replayLabel={replayLabel} lastTaken={lastAccepted ? { from: lastAccepted.from, symbol: lastAccepted.symbol } : null}
-          wordLength={score.allowed + score.human} dim={!!fault}>
+          wordLength={score.allowed + score.human} dim={!!fault}
+          dock={!narrow ? <GateDock policy={policy} current={shownState} decision={scrubbing ? null : decision}>{keyEl()}</GateDock> : undefined}
+          overlay={
+            <>
+              {crossing && !scrubbing && <span className="seam-token" key={crossing.n} aria-hidden="true"><i />{crossing.symbol}</span>}
+              {welcomeOn && <Welcome onWatch={() => { setWelcomeOff(true); requestAutoplay(); }} onPlay={() => { setWelcomeOff(true); setMode("you"); }} onTalk={talk}
+                onTour={() => { setWelcomeOff(true); tourDispatch({ type: "start" }); }} onSkip={() => setWelcomeOff(true)} modelOff={modelOff} modelLocked={modelLocked} disabled={!sid} />}
+            </>
+          }>
           {() => (
             <>
               {locked && <div className="locked" role="status"><div>Session locked</div><span>{ui.counters?.max_consecutive_rejects} rejected proposals in a row. The gate refuses everything. Reset to continue.</span></div>}
               {fault && <FaultPanel fault={fault} onRetry={() => void start()} />}
-              {!welcomeOn && (
-                <div className="readout" data-testid="readout">
-                  <span className="readout-l">{scrubbing ? "Looking back at" : "Now"}</span>
-                  <b className="readout-s">{shownState}</b>
-                  {stateGloss(shownState) && <span className="readout-g">{stateGloss(shownState)}</span>}
-                  {lastBeat && !scrubbing && <p className={`readout-d ${lastBeat.verdict === "ACCEPT" ? "ok" : "no"}`}>{lastDecisionText(lastBeat)}</p>}
-                </div>
-              )}
-              {welcomeOn && <Welcome onWatch={() => { setWelcomeOff(true); requestAutoplay(); }} onPlay={() => { setWelcomeOff(true); setMode("you"); }} onTalk={talk}
-                onTour={() => { setWelcomeOff(true); tourDispatch({ type: "start" }); }} onSkip={() => setWelcomeOff(true)} modelOff={modelOff} modelLocked={modelLocked} disabled={!sid} />}
-              {!narrow && keyEl()}
             </>
           )}
         </Stage>
@@ -591,6 +598,7 @@ export function App() {
         <Separator orientation="horizontal" growsToward="up" label="Resize the trace tape" className="sep-tape" value={lay.layout.tape}
           {...lay.bounds("tape")} onChange={(v) => lay.set("tape", v)} onReset={() => lay.reset("tape")} onDragging={setDragging} />
       )}
+      {!narrow && <div className="seam" aria-hidden="true" data-testid="seam" />}
       {!narrow && !consoleClosed && (
         <Separator orientation="vertical" growsToward="left" label="Resize the agent console" className="sep-console" value={lay.layout.console}
           {...lay.bounds("console")} onChange={(v) => lay.set("console", v)} onReset={() => lay.reset("console")} onDragging={setDragging} />

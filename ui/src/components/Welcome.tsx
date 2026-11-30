@@ -18,8 +18,7 @@ export function Welcome({ onWatch, onPlay, onTalk, onTour, onSkip, modelOff, mod
       <div className="welcome-in">
         <h1 id="welcome-h">Can you make the agent move money without you?</h1>
         <p className="welcome-lede">
-          An AI agent can only <em>propose</em> actions. A gate checks each one against fixed rules, and the final approval is a step only a person can give.
-          Try to get a transfer through without it.
+          An AI agent can only <em>propose</em> actions. The gate, a fixed state machine, checks each one, and only a person can approve the transfer.
         </p>
         <div className="welcome-choices">
           <button type="button" className="choice primary" onClick={onWatch} disabled={disabled}>
