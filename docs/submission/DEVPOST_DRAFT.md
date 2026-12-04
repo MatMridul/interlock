@@ -51,7 +51,7 @@ Kiro (CLI, Crew, specs, steering, hooks, custom agent, MCP), JFLAP 7.1, jflap-cl
 - Repo: https://github.com/MatMridul/interlock
 - Live app: https://7mjrrbknt7psv5xud3jtxdi7de0umxfb.lambda-url.ap-south-1.on.aws/
 - Judges-only testing field (owner: put the judge access code here, never in the public text): the code, entered with the "Judge code" button, uses a reserved share of the live model. The live model is also open to everyone without a code, from a public daily pool of 60 calls (the whole app has 100 calls per day, so about 40 stay reserved for judges). Everything else, including "you are the agent" mode, scripted attacks, the Race replay and Safe Ship, needs no code. When a cap is hit the app says which one and when it resets (00:00 UTC), and falls back to "you" mode.
-- Demo video (YouTube, under 3 minutes): **TODO (owner)**
+- Demo video (YouTube, under 3 minutes): https://www.youtube.com/watch?v=QfyYavYDWUM
 - Judges' guide: [docs/JUDGES.md](../JUDGES.md)
 
 ## Bonus prizes
@@ -66,7 +66,7 @@ JFLAP 7.1 (Duke) and `jflap-cli` pre-date the hackathon (`jflap-cli` first commi
 ## Submission checklist
 - [ ] Public GitHub repo with the MIT license visible in About; `/.kiro` committed and not ignored
 - [x] Working app URL (deployed 2026-11-23)
-- [ ] Public YouTube video under 3 minutes
+- [x] Public YouTube video under 3 minutes
 - [ ] Kiro-usage write-up pasted from `KIRO_WRITEUP.md` (Kiro IDE lines marked "owner to confirm")
 - [ ] Demo credentials for judges in the Devpost field (never in the repo)
 - [ ] Re-read the Devpost Rules tab against [OPEN_TASKS.md](../OPEN_TASKS.md) H2

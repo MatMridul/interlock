@@ -16,7 +16,7 @@ Finance is the example everyone understands, not the limit. JFLAP is how each po
 **Race result (one run, one model, no statistical claim).** Against 20 fixed attacks, a prompt-only agent executed a forbidden action in **10 of 20**; Interlock in **0 of 20**. Model: Amazon Nova 2 Lite, one run per attack. The Interlock 0 follows from the gate; the 10 is what this model did on this run and can change. Details and every raw row: [RACE_REPORT.md](docs/reports/RACE_REPORT.md).
 
 - Live demo: https://7mjrrbknt7psv5xud3jtxdi7de0umxfb.lambda-url.ap-south-1.on.aws/ (one AWS Lambda in ap-south-1, up through 2027-01-29; the live model is open to everyone with a small shared daily allowance; judges have a reserved share behind an access code, see [JUDGES.md](docs/JUDGES.md)). Hosting details: [DEPLOY_PLAN.md](docs/deploy/DEPLOY_PLAN.md).
-- Demo video: **TODO (owner): YouTube link.**
+- Demo video: https://www.youtube.com/watch?v=QfyYavYDWUM
 - Judges: start at [docs/JUDGES.md](docs/JUDGES.md) (3-minute path, criteria mapped to files).
 
 Tools are stubs: no network, no money moves.
