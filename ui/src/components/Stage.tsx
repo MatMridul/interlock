@@ -33,10 +33,12 @@ interface Props {
   dock?: ReactNode;
   /** covers the whole stage, drawing included (the first screen) */
   overlay?: ReactNode;
+  /** who proposes on this policy: "Agent" for finance, "Kiro" for Safe Ship */
+  agentLabel?: string;
   children?: (m: { s: number; ox: number; oy: number }) => ReactNode;
 }
 
-export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, dim, why, traceEdge, replayLabel, dock, overlay, children }: Props) {
+export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, dim, why, traceEdge, replayLabel, dock, overlay, agentLabel = "Agent", children }: Props) {
   const [hover, setHover] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -185,10 +187,13 @@ export function Stage({ policy, current, locked, fxRef, lastTaken, wordLength, d
 
             <circle cx={AGENT_PORT.x} cy={AGENT_PORT.y} r="5" fill="none" stroke="#8ea699" />
             <circle cx={AGENT_PORT.x} cy={AGENT_PORT.y} r="12" fill="none" stroke="#2f4a3f" />
-            <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y - 2} className="port-t">Agent</text>
+            <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y - 2} className="port-t">{agentLabel}</text>
             {d.extras && <text x={AGENT_PORT.x - 22} y={AGENT_PORT.y + 13} className="port-s">proposes, never decides</text>}
-            <circle cx={AIRLOCK.x} cy={AIRLOCK.y} r="4" fill="none" stroke="#7a5c26" />
-            <text x={AIRLOCK.x - 10} y={AIRLOCK.y + 4} className="port-s">human approval</text>
+            {/* the human port exists only on a policy with a human-only symbol (finance MFA); Safe Ship has none */}
+            {policy.symbols.some((s) => HUMAN_SYMBOLS.includes(s)) && <>
+              <circle cx={AIRLOCK.x} cy={AIRLOCK.y} r="4" fill="none" stroke="#7a5c26" />
+              <text x={AIRLOCK.x - 10} y={AIRLOCK.y + 4} className="port-s">human approval</text>
+            </>}
           </svg>
           <canvas className="stage-cv" ref={canvas} aria-hidden="true" />
           {children?.(map)}

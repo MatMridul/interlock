@@ -64,7 +64,7 @@ export function SafeShipView({ reduced }: { reduced: boolean }) {
           <div className="ssv-stage">
             <Stage policy={data.policy} current={current} locked={false} fxRef={fxRef} wordLength={shown}
               lastTaken={last && !last.refused ? { from: last.from, symbol: last.symbol } : null}
-              replayLabel={last ? data.recorded.label : null} />
+              replayLabel={last ? data.recorded.label : null} agentLabel="Kiro" />
           </div>
           <section className="ssv-box" aria-label="What if">
             <h2>What if</h2>
